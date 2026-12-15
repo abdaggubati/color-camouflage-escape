@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b3d5c">
+  <meta name="description" content="Color Camouflage Escape - cross the bay by matching colors before the Seeker finds you.">
+  <title>Color Camouflage Escape</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- ================= HUD ================= -->
+    <header id="hud" class="hidden" aria-label="Game status">
+      <div class="hud-item"><span class="hud-label">Score</span><span id="hudScore" class="hud-value">0</span></div>
+      <div class="hud-item"><span class="hud-label">Level</span><span id="hudLevel" class="hud-value">1</span></div>
+      <div class="hud-item"><span class="hud-label">Blocks Left</span><span id="hudBlocks" class="hud-value">10</span></div>
+      <div class="hud-item timer" id="hudTimeBox"><span class="hud-label">Level Time</span><span id="hudTime" class="hud-value">02:00</span></div>
+      <div id="hudStatus" class="hud-status" aria-live="polite"></div>
+      <div class="hud-buttons">
+        <button id="hudSoundBtn" class="icon-btn" aria-label="Toggle sound">🔊</button>
+        <button id="pauseBtn" class="icon-btn" aria-label="Pause">⏸</button>
+      </div>
+    </header>
+
+    <!-- ================= STAGE ================= -->
+    <main id="stage">
+      <canvas id="game" aria-label="Game area"></canvas>
+
+      <div id="choicePopup" class="popup hidden" role="dialog" aria-label="Choose a color">
+        <div class="popup-title">Choose the color of the next block!</div>
+        <div class="decision-timer">
+          <span>Time Left: <b id="decisionTime">5</b></span>
+          <div class="bar"><div id="decisionBar"></div></div>
+        </div>
+        <div id="choiceButtons" class="choice-grid"></div>
+      </div>
+
+      <div id="toast" class="toast" aria-live="polite"></div>
+    </main>
+
+    <!-- ================= START SCREEN ================= -->
+    <section id="startScreen" class="screen">
+      <div class="panel start-panel">
+        <h1 class="logo" aria-label="Color Camouflage Escape">
+          <span class="logo-shapes" aria-hidden="true">
+            <i class="ls ls-circle"></i><i class="ls ls-tri"></i><i class="ls ls-square"></i><i class="ls ls-hex"></i>
+          </span>
+          <span class="logo-color" aria-hidden="true"><b style="--c:#ef4444">C</b><b style="--c:#f97316">O</b><b style="--c:#facc15">L</b><b style="--c:#22c55e">O</b><b style="--c:#3b82f6">R</b></span>
+          <span class="logo-camo" aria-hidden="true">CAMOUFLAGE</span>
+          <span class="logo-escape" aria-hidden="true">ESCAPE</span>
+        </h1>
+
+        <div class="high-score">🏆 High Score: <b id="highScore">0</b></div>
+
+        <label class="field">
+          <span>Your name</span>
+          <input id="playerName" type="text" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Hider">
+        </label>
+
+        <div class="field">
+          <span>Difficulty</span>
+          <div class="seg" id="difficultySeg">
+            <button data-diff="easy">Easy<small>120s</small></button>
+            <button data-diff="medium">Medium<small>90s</small></button>
+            <button data-diff="hard">Hard<small>60s</small></button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span>Character skin</span>
+          <div class="seg skins" id="skinSeg">
+            <button data-skin="blob">🫧<small>Blob</small></button>
+            <button data-skin="ninja">🥷<small>Ninja</small></button>
+            <button data-skin="robot">🤖<small>Robot</small></button>
+            <button data-skin="cat">🐱<small>Cat</small></button>
+          </div>
+        </div>
+
+        <button id="playBtn" class="btn primary big">▶ Play</button>
+        <button id="instructionsBtn" class="btn">📖 Instructions</button>
+
+        <div class="toggles">
+          <button id="soundToggle" class="toggle" aria-pressed="true">🔊 Sound: On</button>
+          <button id="darkToggle" class="toggle" aria-pressed="false">🌙 Dark Mode: Off</button>
+        </div>
+
+        <div class="leaderboard">
+          <h3>Leaderboard</h3>
+          <ol id="leaderboardList"></ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= INSTRUCTIONS ================= -->
+    <section id="instructionsScreen" class="screen hidden">
+      <div class="panel instructions-panel">
+        <h2>How to Play</h2>
+        <ol class="howto">
+          <li><b>Cross the bay.</b> Your Hider hops from block to block until reaching the Finish platform.</li>
+          <li><b>Memorize!</b> Each block shows its color as you approach, then the <em>mist</em> rolls in.</li>
+          <li><b>Choose the color</b> of the next block before the decision timer runs out (tap a button or press <kbd>1</kbd>–<kbd>6</kbd>).</li>
+          <li><b>Right color:</b> you jump on and camouflage into its shape and color. <b>Wrong color or too slow:</b> the Seeker finds you!</li>
+          <li><b>Watch the level timer.</b> If it hits zero, the Seeker catches you.</li>
+        </ol>
+        <h3>Power-ups (collect by landing on them)</h3>
+        <ul class="powers">
+          <li><span>❄️</span><div><b>Time Freeze</b> - stops all timers for 5 seconds</div></li>
+          <li><span>💡</span><div><b>Color Hint</b> - highlights the correct answer next time</div></li>
+          <li><span>⏱️</span><div><b>Extra Time</b> - adds 15 seconds to the level timer</div></li>
+          <li><span>🛡️</span><div><b>Shield</b> - protects you from one wrong answer</div></li>
+        </ul>
+        <h3>Scoring</h3>
+        <ul class="scoring">
+          <li>Correct answer <b>+10</b></li>
+          <li>Fast answer (first half of timer) <b>+5</b></li>
+          <li>Every 5 correct in a row <b>+25</b></li>
+          <li>Finish a level <b>+100</b></li>
+          <li>Each second left on the level timer <b>+1</b></li>
+        </ul>
+        <button id="instructionsBack" class="btn primary">Got it!</button>
+      </div>
+    </section>
+
+    <!-- ================= PAUSE ================= -->
+    <section id="pauseScreen" class="screen hidden">
+      <div class="panel small-panel">
+        <h2>⏸ Paused</h2>
+        <p class="subtitle">The Seeker is waiting…</p>
+        <div class="btn-col">
+          <button id="resumeBtn" class="btn primary">▶ Resume</button>
+          <button id="restartBtn" class="btn">↻ Restart Level</button>
+          <button id="pauseMenuBtn" class="btn">⌂ Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= GAME OVER ================= -->
+    <section id="gameOverScreen" class="screen hidden">
+      <div class="panel result-panel lose">
+        <div class="result-emoji">👁️</div>
+        <h2>Game Over</h2>
+        <p class="subtitle">The Seeker Wins!</p>
+        <p id="overReason" class="reason"></p>
+        <div id="overStats" class="stats"></div>
+        <p id="overHigh" class="new-high hidden">🏆 New High Score!</p>
+        <div class="btn-row">
+          <button id="retryBtn" class="btn primary">↻ Retry</button>
+          <button id="overMenuBtn" class="btn">⌂ Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= WIN ================= -->
+    <section id="winScreen" class="screen hidden">
+      <div class="panel result-panel win">
+        <div class="result-emoji">🎉</div>
+        <h2>Congratulations!</h2>
+        <p class="subtitle">You Escaped the Seeker!</p>
+        <p id="winExtra" class="reason"></p>
+        <div id="winStars" class="stars" aria-label="Stars earned"></div>
+        <div id="winStats" class="stats"></div>
+        <p id="winHigh" class="new-high hidden">🏆 New High Score!</p>
+        <div class="btn-row">
+          <button id="nextBtn" class="btn primary">Next Level ➜</button>
+          <button id="winRetryBtn" class="btn">↻ Replay Level</button>
+          <button id="winMenuBtn" class="btn">⌂ Main Menu</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
